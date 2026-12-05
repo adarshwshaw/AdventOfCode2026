@@ -50,6 +50,37 @@ void insert_sum(Map* map, int id){
     }
 }
 
+typedef struct {
+    int k;
+    int v;
+} KVis;
+
+typedef struct {
+    int len,cap;
+    KVis* data;
+} Vis;
+
+int is_visited(Vis* map, int k, int start_val){
+    for (int i = 0;i<map->len;i++){
+        if (map->data[i].k == k && map->data[i].v==start_val){
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void mark_visited(Vis* map, int k, int start_val){
+    if (map->cap == 0){
+        map->cap=32;
+        map->data = malloc(map->cap*sizeof(KVis));
+        map->data[map->len++]=(KVis){.k=k,.v=start_val};
+    }else if (map->len == map->cap){
+        map->cap *=2;
+        map->data = realloc(map->data,map->cap*sizeof(KVis));
+    }
+    map->data[map->len++]=(KVis){.k=k,.v=start_val};
+}
+
 int but_calc(int val, Button b){
     char new[255]={0};
     switch(b.type){
@@ -85,16 +116,27 @@ int but_calc(int val, Button b){
     }
 }
 Map map = {0};
-int permut(const Button* arr,int buts, int k, int start_val){
-    if (k == 0){
-        insert_sum(&map,start_val);
+Vis kvis={0};
+int permut(const Button* arr,int buts, int k,int lim, int start_val){
+    if (start_val >= lim){
         return start_val;
     }
-
+    if (k == 0){
+        if (start_val < lim)
+            insert_sum(&map,start_val);
+        return start_val;
+    }
+    if (is_visited(&kvis,k,start_val)){
+        return start_val;
+    }
+    mark_visited(&kvis,k,start_val);
     k--;
     for (int i=0;i<buts;i++){
         int new_val = but_calc(start_val,arr[i]);
-        permut(arr,buts,k,new_val);
+        if (new_val < lim){
+            insert_sum(&map,new_val);
+            permut(arr,buts,k,lim,new_val);
+        }
     }
     return 0;
 }
@@ -140,12 +182,22 @@ int main(void){
         { .type=MUL, .i1=5 }
     };
     int l = sizeof(btns)/sizeof(btns[0]);
-    permut(btns,l,3,0);
+    int ll = map.len;
+    for(int i=0;i<15;i++){
+        printf("round %d\n",i);
+        permut(btns,l,i,10000,0);
+        if (map.len > ll){
+            ll = map.len;
+        }else{
+            break;
+        }
+    }
     int sum=0;
     for (int i=0;i<map.len;i++){
         sum+=map.data[i].k;
         printf("return %d\n",map.data[i].k);
     }
+    printf("len %d\n",map.len);
     printf("sum=%d\n",sum);
     return 0;
 }
